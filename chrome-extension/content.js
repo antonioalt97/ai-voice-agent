@@ -180,30 +180,27 @@
     return false;
   }
 
-  // ─── Generate AI Answer via OpenAI ───────────────────────────────────────
-  async function generateAnswer(question, apiKey) {
-    sendLog('🧠 Generando respuesta con GPT-4...', 'info');
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+  // ─── System prompt for interview answers ─────────────────────────────────
+  const INTERVIEW_SYSTEM_PROMPT = `Eres un candidato profesional respondiendo preguntas de entrevista de trabajo.
+Responde de forma natural, conversacional y segura.
+La respuesta debe durar entre 30 segundos y 1 minuto cuando se lee en voz alta (aproximadamente 80-150 palabras).
+Habla en primera persona. Sé específico y usa ejemplos concretos.
+NO uses listas con viñetas. Habla como si fuera una conversación real.`;
+
+  // ─── Generate AI Answer — OpenAI-compatible providers ────────────────────
+  async function generateAnswerOpenAICompat(question, apiKey, endpoint, model, extraHeaders = {}) {
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`
+        'Authorization': `Bearer ${apiKey}`,
+        ...extraHeaders
       },
       body: JSON.stringify({
-        model: 'gpt-4o',
+        model,
         messages: [
-          {
-            role: 'system',
-            content: `Eres un candidato profesional respondiendo preguntas de entrevista de trabajo. 
-Responde de forma natural, conversacional y segura. 
-La respuesta debe durar entre 30 segundos y 1 minuto cuando se lee en voz alta (aproximadamente 80-150 palabras).
-Habla en primera persona. Sé específico y usa ejemplos concretos.
-NO uses listas con viñetas. Habla como si fuera una conversación real.`
-          },
-          {
-            role: 'user',
-            content: `Pregunta de entrevista: "${question}"\n\nResponde de forma natural y profesional.`
-          }
+          { role: 'system', content: INTERVIEW_SYSTEM_PROMPT },
+          { role: 'user', content: `Pregunta de entrevista: "${question}"\n\nResponde de forma natural y profesional.` }
         ],
         max_tokens: 300,
         temperature: 0.7
@@ -211,12 +208,87 @@ NO uses listas con viñetas. Habla como si fuera una conversación real.`
     });
 
     if (!response.ok) {
-      const err = await response.json();
-      throw new Error(`OpenAI error: ${err.error?.message || response.status}`);
+      const err = await response.json().catch(() => ({}));
+      throw new Error(`API error (${response.status}): ${err.error?.message || JSON.stringify(err)}`);
     }
 
     const data = await response.json();
     return data.choices[0].message.content.trim();
+  }
+
+  // ─── Generate AI Answer — Google Gemini ──────────────────────────────────
+  async function generateAnswerGemini(question, apiKey) {
+    const prompt = `${INTERVIEW_SYSTEM_PROMPT}\n\nPregunta de entrevista: "${question}"\n\nResponde de forma natural y profesional.`;
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 300, temperature: 0.7 }
+        })
+      }
+    );
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(`Gemini error (${response.status}): ${err.error?.message || JSON.stringify(err)}`);
+    }
+
+    const data = await response.json();
+    return data.candidates[0].content.parts[0].text.trim();
+  }
+
+  // ─── Generate AI Answer — Multi-provider dispatcher ──────────────────────
+  async function generateAnswer(question, config) {
+    const provider = config.aiProvider || 'openai'; // Default to openai for backward compat
+
+    switch (provider) {
+      case 'openai': {
+        const apiKey = config.openaiKey;
+        if (!apiKey) throw new Error('OpenAI API Key no configurada');
+        sendLog('🧠 Generando respuesta con OpenAI GPT-4o-mini...', 'info');
+        return generateAnswerOpenAICompat(
+          question, apiKey,
+          'https://api.openai.com/v1/chat/completions',
+          'gpt-4o-mini'
+        );
+      }
+
+      case 'groq': {
+        const apiKey = config.groqKey;
+        if (!apiKey) throw new Error('Groq API Key no configurada. Obtén una gratis en console.groq.com');
+        sendLog('🧠 Generando respuesta con Groq (Llama 3.3 70B)...', 'info');
+        return generateAnswerOpenAICompat(
+          question, apiKey,
+          'https://api.groq.com/openai/v1/chat/completions',
+          'llama-3.3-70b-versatile'
+        );
+      }
+
+      case 'gemini': {
+        const apiKey = config.geminiKey;
+        if (!apiKey) throw new Error('Google Gemini API Key no configurada. Obtén una gratis en aistudio.google.com');
+        sendLog('🧠 Generando respuesta con Google Gemini 1.5 Flash...', 'info');
+        return generateAnswerGemini(question, apiKey);
+      }
+
+      case 'openrouter': {
+        const apiKey = config.openrouterKey;
+        if (!apiKey) throw new Error('OpenRouter API Key no configurada. Obtén una gratis en openrouter.ai');
+        sendLog('🧠 Generando respuesta con OpenRouter (Llama 3.1 8B)...', 'info');
+        return generateAnswerOpenAICompat(
+          question, apiKey,
+          'https://openrouter.ai/api/v1/chat/completions',
+          'meta-llama/llama-3.1-8b-instruct:free',
+          { 'HTTP-Referer': 'chrome-extension://' }
+        );
+      }
+
+      default:
+        throw new Error(`Proveedor de AI desconocido: ${provider}`);
+    }
   }
 
   // ─── Convert Text to Speech via ElevenLabs ───────────────────────────────
@@ -356,7 +428,7 @@ NO uses listas con viñetas. Habla como si fuera una conversación real.`
       });
 
       // Step 2: Generate AI answer
-      const answer = await generateAnswer(question, agentConfig.openaiKey);
+      const answer = await generateAnswer(question, agentConfig);
       sendLog(`💬 Respuesta generada (${answer.split(' ').length} palabras)`, 'success');
 
       // Step 3: Convert to speech

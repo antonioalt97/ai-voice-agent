@@ -8,7 +8,11 @@ let maxDuration = 60;
 // ─── DOM Elements ───────────────────────────────────────────────────────────
 const statusDot    = document.getElementById('statusDot');
 const statusText   = document.getElementById('statusText');
+const aiProvider   = document.getElementById('aiProvider');
 const openaiKey    = document.getElementById('openaiKey');
+const groqKey      = document.getElementById('groqKey');
+const geminiKey    = document.getElementById('geminiKey');
+const openrouterKey = document.getElementById('openrouterKey');
 const elevenKey    = document.getElementById('elevenKey');
 const voiceId      = document.getElementById('voiceId');
 const duration     = document.getElementById('duration');
@@ -25,6 +29,38 @@ const autoDetect   = document.getElementById('autoDetect');
 const autoClick    = document.getElementById('autoClick');
 const virtualMic   = document.getElementById('virtualMic');
 const bars         = document.querySelectorAll('.bar');
+
+// ─── Provider Key Groups ──────────────────────────────────────────────────────
+const providerKeyGroups = {
+  openai:      document.getElementById('keyGroup-openai'),
+  groq:        document.getElementById('keyGroup-groq'),
+  gemini:      document.getElementById('keyGroup-gemini'),
+  openrouter:  document.getElementById('keyGroup-openrouter')
+};
+
+// ─── Show/Hide Provider Key Fields ───────────────────────────────────────────
+function updateProviderUI(provider) {
+  Object.entries(providerKeyGroups).forEach(([key, el]) => {
+    if (el) el.style.display = key === provider ? 'block' : 'none';
+  });
+}
+
+// ─── Get Active API Key for Current Provider ──────────────────────────────────
+function getActiveApiKey() {
+  const provider = aiProvider.value;
+  switch (provider) {
+    case 'openai':     return openaiKey.value.trim();
+    case 'groq':       return groqKey.value.trim();
+    case 'gemini':     return geminiKey.value.trim();
+    case 'openrouter': return openrouterKey.value.trim();
+    default:           return openaiKey.value.trim();
+  }
+}
+
+// ─── Provider Change Handler ──────────────────────────────────────────────────
+aiProvider.addEventListener('change', () => {
+  updateProviderUI(aiProvider.value);
+});
 
 // ─── Logging ─────────────────────────────────────────────────────────────────
 function log(msg, type = 'info') {
@@ -79,8 +115,24 @@ function stopVisualizer() {
 }
 
 // ─── Load Saved Config ────────────────────────────────────────────────────────
-chrome.storage.local.get(['openaiKey', 'elevenKey', 'voiceId', 'duration', 'autoDetect', 'autoClick', 'virtualMic'], (data) => {
-  if (data.openaiKey) openaiKey.value = data.openaiKey;
+chrome.storage.local.get([
+  'aiProvider',
+  'openaiKey', 'groqKey', 'geminiKey', 'openrouterKey',
+  'elevenKey', 'voiceId', 'duration',
+  'autoDetect', 'autoClick', 'virtualMic'
+], (data) => {
+  // Load provider selection (default to openai for backward compatibility)
+  const savedProvider = data.aiProvider || 'openai';
+  aiProvider.value = savedProvider;
+  updateProviderUI(savedProvider);
+
+  // Load all provider keys
+  if (data.openaiKey)      openaiKey.value      = data.openaiKey;
+  if (data.groqKey)        groqKey.value        = data.groqKey;
+  if (data.geminiKey)      geminiKey.value      = data.geminiKey;
+  if (data.openrouterKey)  openrouterKey.value  = data.openrouterKey;
+
+  // Load other config
   if (data.elevenKey) elevenKey.value = data.elevenKey;
   if (data.voiceId)   voiceId.value   = data.voiceId;
   if (data.duration)  duration.value  = data.duration;
@@ -93,13 +145,17 @@ chrome.storage.local.get(['openaiKey', 'elevenKey', 'voiceId', 'duration', 'auto
 // ─── Save Config ──────────────────────────────────────────────────────────────
 saveConfig.addEventListener('click', () => {
   const config = {
-    openaiKey: openaiKey.value.trim(),
-    elevenKey: elevenKey.value.trim(),
-    voiceId:   voiceId.value.trim(),
-    duration:  duration.value,
-    autoDetect: autoDetect.checked,
-    autoClick:  autoClick.checked,
-    virtualMic: virtualMic.checked
+    aiProvider:     aiProvider.value,
+    openaiKey:      openaiKey.value.trim(),
+    groqKey:        groqKey.value.trim(),
+    geminiKey:      geminiKey.value.trim(),
+    openrouterKey:  openrouterKey.value.trim(),
+    elevenKey:      elevenKey.value.trim(),
+    voiceId:        voiceId.value.trim(),
+    duration:       duration.value,
+    autoDetect:     autoDetect.checked,
+    autoClick:      autoClick.checked,
+    virtualMic:     virtualMic.checked
   };
   chrome.storage.local.set(config, () => {
     log('✅ Configuración guardada', 'success');
@@ -108,20 +164,33 @@ saveConfig.addEventListener('click', () => {
   });
 });
 
+// ─── Build Config Object ──────────────────────────────────────────────────────
+function buildConfig() {
+  return {
+    aiProvider:     aiProvider.value,
+    openaiKey:      openaiKey.value.trim(),
+    groqKey:        groqKey.value.trim(),
+    geminiKey:      geminiKey.value.trim(),
+    openrouterKey:  openrouterKey.value.trim(),
+    elevenKey:      elevenKey.value.trim(),
+    voiceId:        voiceId.value.trim(),
+    duration:       parseInt(duration.value),
+    autoDetect:     autoDetect.checked,
+    autoClick:      autoClick.checked,
+    virtualMic:     virtualMic.checked
+  };
+}
+
 // ─── Start Agent ──────────────────────────────────────────────────────────────
 startAgent.addEventListener('click', async () => {
-  const config = {
-    openaiKey: openaiKey.value.trim(),
-    elevenKey: elevenKey.value.trim(),
-    voiceId:   voiceId.value.trim(),
-    duration:  parseInt(duration.value),
-    autoDetect: autoDetect.checked,
-    autoClick:  autoClick.checked,
-    virtualMic: virtualMic.checked
-  };
+  const config = buildConfig();
+  const activeKey = getActiveApiKey();
 
-  if (!config.openaiKey) {
-    log('❌ Falta OpenAI API Key', 'error');
+  if (!activeKey) {
+    const providerNames = {
+      openai: 'OpenAI', groq: 'Groq', gemini: 'Google Gemini', openrouter: 'OpenRouter'
+    };
+    log(`❌ Falta API Key para ${providerNames[config.aiProvider] || config.aiProvider}`, 'error');
     return;
   }
   if (!config.elevenKey || !config.voiceId) {
@@ -134,7 +203,7 @@ startAgent.addEventListener('click', async () => {
   detectNow.disabled  = false;
   answerNow.disabled  = false;
   setStatus('Agente activo — Escaneando página...', 'active');
-  log('🚀 Agente iniciado', 'success');
+  log(`🚀 Agente iniciado con ${config.aiProvider.toUpperCase()}`, 'success');
 
   // Send message to content script
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -199,14 +268,7 @@ answerNow.addEventListener('click', async () => {
   chrome.tabs.sendMessage(tab.id, {
     action: 'ANSWER_QUESTION',
     question,
-    config: {
-      openaiKey: openaiKey.value.trim(),
-      elevenKey: elevenKey.value.trim(),
-      voiceId:   voiceId.value.trim(),
-      duration:  parseInt(duration.value),
-      virtualMic: virtualMic.checked,
-      autoClick:  autoClick.checked
-    }
+    config: buildConfig()
   });
 });
 

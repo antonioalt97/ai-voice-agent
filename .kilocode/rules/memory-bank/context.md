@@ -86,3 +86,4 @@ export async function GET() {
 |------|---------|
 | Initial | Template created with base setup |
 | 2026-02-27 | Built complete Chrome Extension: AI Voice Agent for video interviews. Files in `chrome-extension/` directory. Uses OpenAI GPT-4 + ElevenLabs voice cloning + Web Audio API microphone injection. |
+| 2026-02-27 | Added multi-provider AI support to Chrome Extension. Now supports OpenAI (gpt-4o-mini), Groq (llama-3.3-70b-versatile, free), Google Gemini 1.5 Flash (free), and OpenRouter (llama-3.1-8b-instruct:free). Added provider selector dropdown in popup UI with dynamic API key fields and helper links. |
