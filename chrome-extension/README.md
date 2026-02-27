@@ -1,17 +1,32 @@
 # 🤖 AI Voice Agent — Chrome Extension
 
-Extensión de Chrome que actúa como un agente de voz inteligente para entrevistas de video. Lee automáticamente las preguntas de la página, genera respuestas con GPT-4, clona tu voz con ElevenLabs y las reproduce inyectando el audio en el micrófono virtual.
+Extensión de Chrome que actúa como un agente de voz inteligente para entrevistas de video. Lee automáticamente las preguntas de la página, genera respuestas con tu proveedor de IA preferido (incluyendo opciones **gratuitas**), clona tu voz con ElevenLabs y las reproduce inyectando el audio en el micrófono virtual.
 
 ---
 
 ## 🎯 ¿Qué hace?
 
 1. **Detecta preguntas** automáticamente en la página web
-2. **Genera respuestas** inteligentes usando GPT-4 (OpenAI)
+2. **Genera respuestas** inteligentes usando el proveedor de IA que elijas (OpenAI, Groq, Gemini, OpenRouter)
 3. **Clona tu voz** con ElevenLabs y convierte la respuesta a audio
 4. **Hace click** automáticamente en el botón de micrófono/grabación
 5. **Inyecta el audio** en el micrófono virtual del navegador
 6. **Responde** en grabaciones de 30 segundos a 1 minuto
+
+---
+
+## 🤖 Proveedores de IA Soportados
+
+Elige entre **4 proveedores** — incluyendo 3 con **tier gratuito**:
+
+| Proveedor | Modelo | Costo | Obtener API Key |
+|-----------|--------|-------|-----------------|
+| **OpenAI** | `gpt-4o-mini` | De pago (~$0.01/respuesta) | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
+| **Groq** | `llama-3.3-70b-versatile` | ✅ **Gratis** (tier generoso) | [console.groq.com/keys](https://console.groq.com/keys) |
+| **Google Gemini** | `gemini-1.5-flash` | ✅ **Gratis** | [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey) |
+| **OpenRouter** | `meta-llama/llama-3.1-8b-instruct:free` | ✅ **Modelos gratuitos** | [openrouter.ai/keys](https://openrouter.ai/keys) |
+
+> **Recomendación**: Empieza con **Groq** (gratis, rápido, alta calidad) o **Google Gemini** (gratis, confiable).
 
 ---
 
@@ -20,18 +35,36 @@ Extensión de Chrome que actúa como un agente de voz inteligente para entrevist
 ### APIs necesarias:
 | Servicio | Para qué | Costo |
 |----------|----------|-------|
-| **OpenAI API** | Generar respuestas con GPT-4 | ~$0.01/respuesta |
+| **Proveedor de IA** (elige uno) | Generar respuestas | Opciones gratuitas disponibles |
 | **ElevenLabs API** | Clonar tu voz y generar audio | Plan gratuito disponible |
 
 ### Cómo obtener las APIs:
 
-#### OpenAI API Key:
+#### 🆓 Groq API Key (Gratis — Recomendado)
+1. Ve a [console.groq.com](https://console.groq.com)
+2. Crea una cuenta gratuita
+3. Ve a **API Keys** → **Create API Key**
+4. Copia la key (empieza con `gsk_...`)
+
+#### 🆓 Google Gemini API Key (Gratis)
+1. Ve a [aistudio.google.com](https://aistudio.google.com)
+2. Inicia sesión con tu cuenta de Google
+3. Haz click en **Get API Key** → **Create API key**
+4. Copia la key (empieza con `AIza...`)
+
+#### 🆓 OpenRouter API Key (Modelos gratuitos)
+1. Ve a [openrouter.ai](https://openrouter.ai)
+2. Crea una cuenta gratuita
+3. Ve a **Keys** → **Create Key**
+4. Copia la key (empieza con `sk-or-...`)
+
+#### 🔑 OpenAI API Key (De pago)
 1. Ve a [platform.openai.com](https://platform.openai.com)
 2. Crea una cuenta o inicia sesión
 3. Ve a **API Keys** → **Create new secret key**
 4. Copia la key (empieza con `sk-...`)
 
-#### ElevenLabs API Key + Voice ID:
+#### 🔑 ElevenLabs API Key + Voice ID:
 1. Ve a [elevenlabs.io](https://elevenlabs.io)
 2. Crea una cuenta gratuita
 3. Ve a **Profile** → copia tu **API Key**
@@ -58,11 +91,13 @@ Descarga o clona esta carpeta `chrome-extension/`
 
 ### Paso 3: Configurar
 1. Haz click en el ícono 🤖 de la extensión
-2. Ingresa tu **OpenAI API Key**
-3. Ingresa tu **ElevenLabs API Key**
-4. Ingresa tu **Voice ID** (de tu voz clonada)
+2. Selecciona tu **Proveedor de IA** en el dropdown (Groq o Gemini recomendados para uso gratuito)
+3. Ingresa la **API Key** del proveedor seleccionado (el campo se actualiza automáticamente)
+4. Opcionalmente ingresa tu **ElevenLabs API Key** y **Voice ID**
 5. Selecciona la duración de respuesta (30s, 45s, o 60s)
 6. Haz click en **"💾 Guardar Configuración"**
+
+> **Nota**: Puedes guardar keys de múltiples proveedores y cambiar entre ellos en cualquier momento.
 
 ---
 
@@ -73,8 +108,8 @@ Descarga o clona esta carpeta `chrome-extension/`
 2. Abre la extensión y haz click en **"▶ Activar Agente"**
 3. El agente escaneará la página cada 5 segundos
 4. Cuando detecte una pregunta:
-   - Generará una respuesta con GPT-4
-   - Convertirá la respuesta a tu voz clonada
+   - Generará una respuesta con el proveedor de IA seleccionado
+   - Convertirá la respuesta a tu voz clonada (o voz del sistema como fallback)
    - Hará click en el botón de micrófono
    - Inyectará el audio en el micrófono virtual
 
@@ -89,6 +124,7 @@ Descarga o clona esta carpeta `chrome-extension/`
 
 | Opción | Descripción |
 |--------|-------------|
+| **Proveedor de IA** | Elige entre OpenAI, Groq (gratis), Gemini (gratis), OpenRouter (gratis) |
 | **Auto-detectar preguntas** | Escanea la página automáticamente cada 5s |
 | **Auto-click micrófono** | Hace click automático en el botón de grabación |
 | **Inyectar audio virtual** | Inyecta el audio en el micrófono del navegador |
@@ -115,10 +151,14 @@ chrome-extension/
 ### Flujo de datos:
 ```
 Popup UI
-   ↓ START_AGENT
+   ↓ START_AGENT (con aiProvider + todas las keys)
 Content Script
    ↓ detectQuestion()     → Escanea DOM
-   ↓ generateAnswer()     → OpenAI GPT-4 API
+   ↓ generateAnswer()     → Despacha al proveedor seleccionado:
+   │                          • OpenAI      → api.openai.com (gpt-4o-mini)
+   │                          • Groq        → api.groq.com (llama-3.3-70b-versatile)
+   │                          • Gemini      → generativelanguage.googleapis.com
+   │                          • OpenRouter  → openrouter.ai (llama-3.1-8b-instruct:free)
    ↓ textToSpeech()       → ElevenLabs API
    ↓ clickMicButton()     → Click en botón de grabación
    ↓ injectAudioToMic()   → AudioContext + getUserMedia override
@@ -161,6 +201,7 @@ La extensión usa una técnica avanzada de **Web Audio API**:
 2. **HTTPS requerido**: La inyección de audio solo funciona en páginas HTTPS
 3. **Primer uso**: Acepta el permiso de micrófono cuando Chrome lo solicite
 4. **Sin ElevenLabs**: Si no configuras ElevenLabs, usará la voz del sistema (Web Speech API)
+5. **Retrocompatible**: Si no hay proveedor guardado, usa OpenAI por defecto
 
 ---
 
@@ -170,9 +211,10 @@ La extensión usa una técnica avanzada de **Web Audio API**:
 |----------|----------|
 | "No se encontró pregunta" | Haz click en "🔍 Detectar Ahora" manualmente |
 | "No se encontró botón de micrófono" | Haz click manualmente en el botón y luego en "🎤 Responder Ahora" |
-| Error de OpenAI | Verifica que tu API key sea válida y tenga créditos |
+| Error de API key | Verifica que tu key sea válida; usa el link de ayuda en el popup para obtener una key gratuita |
 | Error de ElevenLabs | Verifica el API key y el Voice ID |
 | Audio no se inyecta | Asegúrate de que la página tenga permiso de micrófono |
+| Quieres usar un proveedor gratuito | Cambia a **Groq**, **Google Gemini** o **OpenRouter** en el dropdown |
 
 ---
 

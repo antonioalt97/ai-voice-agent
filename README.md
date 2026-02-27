@@ -1,6 +1,6 @@
 # 🤖 AI Voice Agent — Chrome Extension
 
-> Automatically reads interview questions, generates intelligent answers with GPT-4, clones your voice with ElevenLabs, and injects the audio directly into your browser's virtual microphone — all in real time.
+> Automatically reads interview questions, generates intelligent answers using your choice of AI provider (including **free** options), clones your voice with ElevenLabs, and injects the audio directly into your browser's virtual microphone — all in real time.
 
 ---
 
@@ -9,11 +9,26 @@
 | Step | Action |
 |------|--------|
 | 1️⃣ | Detects interview questions automatically from the page DOM |
-| 2️⃣ | Sends the question to **OpenAI GPT-4** and generates a professional answer |
+| 2️⃣ | Sends the question to your chosen **AI provider** and generates a professional answer |
 | 3️⃣ | Converts the answer to speech using **your cloned voice** via ElevenLabs |
 | 4️⃣ | Automatically clicks the microphone/record button on the interview platform |
 | 5️⃣ | Injects the audio into the browser's virtual microphone stream |
 | 6️⃣ | The interview platform records your cloned voice as if it were you speaking |
+
+---
+
+## 🤖 Supported AI Providers
+
+Choose from **4 AI providers** — including 3 with **free tiers**:
+
+| Provider | Model | Cost | Get API Key |
+|----------|-------|------|-------------|
+| **OpenAI** | `gpt-4o-mini` | Paid (~$0.01/response) | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
+| **Groq** | `llama-3.3-70b-versatile` | ✅ **Free tier** (generous) | [console.groq.com/keys](https://console.groq.com/keys) |
+| **Google Gemini** | `gemini-1.5-flash` | ✅ **Free tier** | [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey) |
+| **OpenRouter** | `meta-llama/llama-3.1-8b-instruct:free` | ✅ **Free models** | [openrouter.ai/keys](https://openrouter.ai/keys) |
+
+> **Tip**: Start with **Groq** (free, fast, high quality) or **Google Gemini** (free, reliable). Switch to OpenAI if you need the highest quality.
 
 ---
 
@@ -42,12 +57,30 @@ ai-voice-agent/
 
 | Service | Purpose | Cost |
 |---------|---------|------|
-| [OpenAI](https://platform.openai.com) | Generate answers with GPT-4 | ~$0.01/response |
+| **AI Provider** (choose one) | Generate interview answers | Free options available (see table above) |
 | [ElevenLabs](https://elevenlabs.io) | Clone your voice + text-to-speech | Free plan available |
 
 ### How to Get Your API Keys
 
-#### 🔑 OpenAI API Key
+#### 🆓 Groq API Key (Free — Recommended)
+1. Go to [console.groq.com](https://console.groq.com)
+2. Sign in or create a free account
+3. Navigate to **API Keys** → **Create API Key**
+4. Copy the key — it starts with `gsk_...`
+
+#### 🆓 Google Gemini API Key (Free)
+1. Go to [aistudio.google.com](https://aistudio.google.com)
+2. Sign in with your Google account
+3. Click **Get API Key** → **Create API key**
+4. Copy the key — it starts with `AIza...`
+
+#### 🆓 OpenRouter API Key (Free models available)
+1. Go to [openrouter.ai](https://openrouter.ai)
+2. Sign in or create a free account
+3. Navigate to **Keys** → **Create Key**
+4. Copy the key — it starts with `sk-or-...`
+
+#### 🔑 OpenAI API Key (Paid)
 1. Go to [platform.openai.com](https://platform.openai.com)
 2. Sign in or create an account
 3. Navigate to **API Keys** → **Create new secret key**
@@ -105,12 +138,15 @@ unzip ai-voice-agent-extension.zip -d ai-voice-agent-extension
 ## ⚙️ Configuration
 
 1. Click the 🤖 icon in your Chrome toolbar to open the popup
-2. Fill in your credentials:
-   - **OpenAI API Key** — your `sk-...` key
-   - **ElevenLabs API Key** — your ElevenLabs key
+2. Select your **AI Provider** from the dropdown (Groq or Gemini recommended for free use)
+3. Fill in the **API Key** for your chosen provider (the field updates automatically)
+4. Optionally fill in:
+   - **ElevenLabs API Key** — for voice cloning
    - **Voice ID** — the ID of your cloned voice
-3. Choose your **response duration**: 30s, 45s, or 60s
-4. Click **"💾 Save Configuration"**
+5. Choose your **response duration**: 30s, 45s, or 60s
+6. Click **"💾 Save Configuration"**
+
+> **Note**: You can save API keys for multiple providers and switch between them at any time.
 
 ---
 
@@ -121,8 +157,8 @@ unzip ai-voice-agent-extension.zip -d ai-voice-agent-extension
 2. Open the extension popup and click **"▶ Activate Agent"**
 3. The agent will scan the page every 5 seconds
 4. When a question is detected:
-   - It generates an answer via GPT-4
-   - Converts it to your cloned voice via ElevenLabs
+   - It generates an answer via your selected AI provider
+   - Converts it to your cloned voice via ElevenLabs (or Web Speech API as fallback)
    - Clicks the microphone/record button automatically
    - Injects the audio into the virtual microphone
 
@@ -166,6 +202,7 @@ The extension uses an advanced **Web Audio API** technique:
 - **HTTPS required**: Audio injection only works on HTTPS pages
 - **First use**: Accept the microphone permission prompt when Chrome asks
 - **Without ElevenLabs**: If ElevenLabs is not configured, the extension falls back to the system's Web Speech API
+- **Backward compatible**: If no provider is selected, defaults to OpenAI (existing behavior)
 
 ---
 
@@ -175,9 +212,10 @@ The extension uses an advanced **Web Audio API** technique:
 |---------|---------|
 | "No question found" | Click **"🔍 Detect Now"** manually |
 | "Microphone button not found" | Click the mic button manually, then click **"🎤 Answer Now"** |
-| OpenAI error | Verify your API key is valid and has credits |
+| API key error | Verify your API key is valid; check the helper link in the popup for where to get a free key |
 | ElevenLabs error | Verify the API key and Voice ID are correct |
 | Audio not injecting | Make sure the page has microphone permission in Chrome |
+| Want to use a free provider | Switch to **Groq**, **Google Gemini**, or **OpenRouter** in the AI Provider dropdown |
 
 ---
 
@@ -185,10 +223,14 @@ The extension uses an advanced **Web Audio API** technique:
 
 ```
 Popup UI
-   ↓ START_AGENT
+   ↓ START_AGENT (with aiProvider + all keys)
 Content Script
    ↓ detectQuestion()     → Scans DOM for question text
-   ↓ generateAnswer()     → OpenAI GPT-4 API
+   ↓ generateAnswer()     → Dispatches to selected AI provider:
+   │                          • OpenAI  → api.openai.com (gpt-4o-mini)
+   │                          • Groq    → api.groq.com (llama-3.3-70b-versatile)
+   │                          • Gemini  → generativelanguage.googleapis.com
+   │                          • OpenRouter → openrouter.ai (llama-3.1-8b-instruct:free)
    ↓ textToSpeech()       → ElevenLabs TTS API
    ↓ clickMicButton()     → Auto-clicks record button
    ↓ injectAudioToMic()   → AudioContext + getUserMedia override
@@ -201,10 +243,10 @@ Popup UI (updates status)
 | File | Role |
 |------|------|
 | [`manifest.json`](chrome-extension/manifest.json) | Extension config, permissions (MV3) |
-| [`content.js`](chrome-extension/content.js) | Core logic: detection, GPT-4, ElevenLabs, injection |
+| [`content.js`](chrome-extension/content.js) | Core logic: detection, multi-provider AI, ElevenLabs, injection |
 | [`background.js`](chrome-extension/background.js) | Service Worker: message routing |
-| [`popup.html`](chrome-extension/popup.html) | UI: dark theme, config inputs, controls |
-| [`popup.js`](chrome-extension/popup.js) | UI logic: save/load config, start/stop agent |
+| [`popup.html`](chrome-extension/popup.html) | UI: dark theme, provider selector, config inputs, controls |
+| [`popup.js`](chrome-extension/popup.js) | UI logic: save/load config, provider switching, start/stop agent |
 | [`audio-processor.js`](chrome-extension/audio-processor.js) | AudioWorklet: virtual mic processor |
 
 ---
