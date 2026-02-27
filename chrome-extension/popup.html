@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Voice Agent</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 380px;
+      min-height: 520px;
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f0f1a;
+      color: #e0e0ff;
+    }
+    .header {
+      background: linear-gradient(135deg, #6c63ff, #3b82f6);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header h1 { font-size: 16px; font-weight: 700; color: white; }
+    .header .badge {
+      background: rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 2px 8px;
+      font-size: 11px;
+      color: white;
+    }
+    .status-bar {
+      background: #1a1a2e;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #2a2a4a;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #ff4444;
+    }
+    .status-dot.active { background: #44ff88; animation: pulse 1.5s infinite; }
+    .status-dot.listening { background: #ffaa00; animation: pulse 0.8s infinite; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.3); }
+    }
+    .status-text { font-size: 12px; color: #aaa; }
+    .section {
+      padding: 16px 20px;
+      border-bottom: 1px solid #1a1a2e;
+    }
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #6c63ff;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .input-group {
+      margin-bottom: 12px;
+    }
+    .input-group label {
+      display: block;
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 4px;
+    }
+    .input-group input, .input-group select, .input-group textarea {
+      width: 100%;
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: #e0e0ff;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+      border-color: #6c63ff;
+    }
+    .input-group textarea { resize: vertical; min-height: 60px; }
+    .input-group select option { background: #1a1a2e; }
+    .btn {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #6c63ff, #3b82f6);
+      color: white;
+    }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-danger {
+      background: linear-gradient(135deg, #ff4444, #ff6b6b);
+      color: white;
+    }
+    .btn-danger:hover { opacity: 0.9; }
+    .btn-secondary {
+      background: #1a1a2e;
+      color: #aaa;
+      border: 1px solid #2a2a4a;
+    }
+    .btn-secondary:hover { border-color: #6c63ff; color: #e0e0ff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-row .btn { flex: 1; }
+    .question-box {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #ccc;
+      min-height: 50px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .question-box.empty { color: #555; font-style: italic; }
+    .log-box {
+      background: #0a0a14;
+      border: 1px solid #1a1a2e;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11px;
+      color: #888;
+      height: 80px;
+      overflow-y: auto;
+      font-family: monospace;
+      line-height: 1.6;
+    }
+    .log-entry { margin-bottom: 2px; }
+    .log-entry.info { color: #6c63ff; }
+    .log-entry.success { color: #44ff88; }
+    .log-entry.error { color: #ff4444; }
+    .log-entry.warn { color: #ffaa00; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .toggle-label { font-size: 12px; color: #ccc; }
+    .toggle {
+      position: relative;
+      width: 36px; height: 20px;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: #2a2a4a;
+      border-radius: 20px;
+      transition: 0.3s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px; width: 14px;
+      left: 3px; bottom: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+    input:checked + .slider { background: #6c63ff; }
+    input:checked + .slider:before { transform: translateX(16px); }
+    .voice-visualizer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 30px;
+      margin: 8px 0;
+    }
+    .bar {
+      width: 4px;
+      background: #6c63ff;
+      border-radius: 2px;
+      animation: none;
+      height: 4px;
+      transition: height 0.1s;
+    }
+    .bar.active { animation: wave 0.8s ease-in-out infinite; }
+    .bar:nth-child(2) { animation-delay: 0.1s; }
+    .bar:nth-child(3) { animation-delay: 0.2s; }
+    .bar:nth-child(4) { animation-delay: 0.3s; }
+    .bar:nth-child(5) { animation-delay: 0.4s; }
+    .bar:nth-child(6) { animation-delay: 0.3s; }
+    .bar:nth-child(7) { animation-delay: 0.2s; }
+    .bar:nth-child(8) { animation-delay: 0.1s; }
+    @keyframes wave {
+      0%, 100% { height: 4px; }
+      50% { height: 20px; }
+    }
+    .timer {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: #6c63ff;
+      font-family: monospace;
+      margin: 4px 0;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: #1a1a2e;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #6c63ff, #3b82f6);
+      border-radius: 2px;
+      width: 0%;
+      transition: width 1s linear;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span style="font-size:20px">🤖</span>
+    <h1>AI Voice Agent</h1>
+    <span class="badge">v1.0</span>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span class="status-text" id="statusText">Inactivo — Configura y activa el agente</span>
+  </div>
+
+  <!-- CONFIG SECTION -->
+  <div class="section">
+    <div class="section-title">⚙️ Configuración API</div>
+    <div class="input-group">
+      <label>OpenAI API Key (GPT-4)</label>
+      <input type="password" id="openaiKey" placeholder="sk-..." />
+    </div>
+    <div class="input-group">
+      <label>ElevenLabs API Key (Clonación de voz)</label>
+      <input type="password" id="elevenKey" placeholder="tu-api-key..." />
+    </div>
+    <div class="input-group">
+      <label>ElevenLabs Voice ID (tu voz clonada)</label>
+      <input type="text" id="voiceId" placeholder="ej: 21m00Tcm4TlvDq8ikWAM" />
+    </div>
+    <div class="input-group">
+      <label>Duración respuesta (segundos)</label>
+      <select id="duration">
+        <option value="30">30 segundos</option>
+        <option value="45">45 segundos</option>
+        <option value="60" selected>60 segundos (1 min)</option>
+      </select>
+    </div>
+    <button class="btn btn-secondary" id="saveConfig">💾 Guardar Configuración</button>
+  </div>
+
+  <!-- AGENT CONTROLS -->
+  <div class="section">
+    <div class="section-title">🎙️ Control del Agente</div>
+    <div class="toggle-row">
+      <span class="toggle-label">Auto-detectar preguntas</span>
+      <label class="toggle">
+        <input type="checkbox" id="autoDetect" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Auto-click micrófono</span>
+      <label class="toggle">
+        <input type="checkbox" id="autoClick" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">Inyectar audio virtual</span>
+      <label class="toggle">
+        <input type="checkbox" id="virtualMic" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn btn-primary" id="startAgent">▶ Activar Agente</button>
+      <button class="btn btn-danger" id="stopAgent" disabled>⏹ Detener</button>
+    </div>
+  </div>
+
+  <!-- QUESTION DETECTED -->
+  <div class="section">
+    <div class="section-title">❓ Pregunta Detectada</div>
+    <div class="question-box empty" id="questionBox">Esperando detección de pregunta...</div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn btn-secondary" id="detectNow" disabled>🔍 Detectar Ahora</button>
+      <button class="btn btn-secondary" id="answerNow" disabled>🎤 Responder Ahora</button>
+    </div>
+  </div>
+
+  <!-- RECORDING STATUS -->
+  <div class="section">
+    <div class="section-title">🔴 Estado de Grabación</div>
+    <div class="voice-visualizer" id="visualizer">
+      <div class="bar" id="b1"></div>
+      <div class="bar" id="b2"></div>
+      <div class="bar" id="b3"></div>
+      <div class="bar" id="b4"></div>
+      <div class="bar" id="b5"></div>
+      <div class="bar" id="b6"></div>
+      <div class="bar" id="b7"></div>
+      <div class="bar" id="b8"></div>
+    </div>
+    <div class="timer" id="timer">00:00</div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="section">
+    <div class="section-title">📋 Log del Sistema</div>
+    <div class="log-box" id="logBox">
+      <div class="log-entry info">[Sistema] Extensión cargada correctamente</div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

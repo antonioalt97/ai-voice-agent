@@ -85,3 +85,4 @@ export async function GET() {
 | Date | Changes |
 |------|---------|
 | Initial | Template created with base setup |
+| 2026-02-27 | Built complete Chrome Extension: AI Voice Agent for video interviews. Files in `chrome-extension/` directory. Uses OpenAI GPT-4 + ElevenLabs voice cloning + Web Audio API microphone injection. |
